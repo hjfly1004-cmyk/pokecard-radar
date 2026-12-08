@@ -388,7 +388,7 @@ async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
     }
     if (hitsKey && ed === 'en') {
       // 북미판은 세트 이름·구성이 달라 세트명으로 검색되지 않음 → 한글판/일본판 힛카드와 같은 카드 이름으로 검색
-      const names = [...new Set([...(board.data.kr || []), ...(board.data.jp || [])].sort((a, b) => b.price - a.price).map(c => c.name))].slice(0, 10);
+      const names = [...new Set([...(board.data.kr || []), ...(board.data.jp || [])].sort((a, b) => b.price - a.price).map(c => c.name))].slice(0, 20);
       const res = await Promise.all(names.map(n => json(`/api/pp?q=${encodeURIComponent(n)}&ed=en`).then(a => a.filter(c => c.name === n)).catch(() => [])));
       list = res.flat();
       // 같은 이름의 다른 세트 카드가 섞이지 않게: 알려진 북미 세트 코드가 있으면 그것만,
@@ -404,7 +404,7 @@ async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
       list = list.filter(c => codes.includes(c.set));
     } else {
       const rgbReq = hitsKey ? json(`/api/pp?q=RGB&ed=${ed}${ed === 'kr' && enrich ? '&rarity=12' : ''}`).catch(() => []) : null; // 동시에 요청
-      try { list = await json(`/api/pp?q=${encodeURIComponent(q)}&ed=${ed}${hitsKey ? '&pages=3' : ''}${ed === 'kr' && enrich ? '&rarity=' + (hitsKey ? 90 : 24) : ''}`); } catch {}
+      try { list = await json(`/api/pp?q=${encodeURIComponent(q)}&ed=${ed}&pages=${hitsKey ? 5 : 3}${ed === 'kr' && enrich ? '&rarity=' + (hitsKey ? 120 : 60) : ''}`); } catch {}
       if (hitsKey) {
         // RGB 카드는 세트명 검색에 잘 안 잡혀서 따로 검색 후 같은 세트만 합침
         try {
@@ -434,7 +434,7 @@ async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
       const best = new Map();
       (inSet.length ? inSet : list).forEach(c => { const k = c.id; /* 같은 이름이라도 UR·SAR 등 레어도가 다르면 다른 카드(고유 ID 기준) */ if (!best.has(k) || best.get(k).price < c.price) best.set(k, c); });
       const all = [...best.values()].sort((a, b) => (b.price || 0) - (a.price || 0));
-      list = [...all.filter(c => c.price).slice(0, 30), ...all.filter(c => !c.price).sort((x, y) => (remapRarity(y, y.rarity) === 'RGB') - (remapRarity(x, x.rarity) === 'RGB')).slice(0, 12)]; // 시세 있는 상위 30장 + 아직 시세 없는 카드(RGB 등)
+      list = [...all.filter(c => c.price).slice(0, 80), ...all.filter(c => !c.price).sort((x, y) => (remapRarity(y, y.rarity) === 'RGB') - (remapRarity(x, x.rarity) === 'RGB')).slice(0, 40)]; // 시세 있는 상위 80장 + 아직 시세 없는 카드(RGB 등)
     }
     board.data[ed] = list;
     const tab = $(`#krBox .edtabs [data-ed="${ed}"] i`); if (tab) tab.textContent = list.length;
@@ -457,7 +457,7 @@ function drawBoard(hitsKey) {
   if (!list.length) { grid.innerHTML = `<div class="empty">${EDS[board.ed].label} 시세 데이터가 없어요.${hitsKey && board.ed === "en" ? "<br>북미판은 세트 구성이 달라서, 카드 이름(예: 리자몽 ex)으로 검색하면 볼 수 있어요." : ""}</div>`; return; }
   // 시세 있는 카드(가격 높은 순)만 먼저 보여주고, 시세 없는 카드는 버튼으로 펼침 (RGB는 시세가 없어도 표시)
   const isRgb = c => remapRarity(c, c.rarity) === 'RGB';
-  const shown = list.filter(c => c.price || isRgb(c)).sort((a, b) => (b.price || 0) - (a.price || 0)).slice(0, 42);
+  const shown = list.filter(c => c.price || isRgb(c)).sort((a, b) => (b.price || 0) - (a.price || 0)).slice(0, 120);
   const hidden = list.filter(c => !c.price && !isRgb(c));
   if (!shown.length) grid.innerHTML = `<div class="empty">최근 거래 시세가 있는 ${EDS[board.ed].label} 카드가 없어요.</div>`;
   shown.forEach((c, i) => grid.appendChild(priceTile(c, hitsKey && i < 3 && c.price ? i + 1 : 0)));

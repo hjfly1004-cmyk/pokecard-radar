@@ -462,9 +462,9 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/kr-range') return send(res, 200, await ppRange(p.get('id') || '', p.get('cond') || '', p.get('ed') || 'kr'));
     if (u.pathname === '/api/pp') {
       const ed = p.get('ed') || 'kr';
-      const list = await pokepolio((p.get('q') || '').trim().slice(0, 50), ed, Math.min(+p.get('pages') || 1, 3));
+      const list = await pokepolio((p.get('q') || '').trim().slice(0, 50), ed, Math.min(+p.get('pages') || 1, 5));
       // 한글판은 검색 결과에 레어도(SAR·SR…)가 없어서 카드 페이지에서 채워 넣음 (상위 N장, 캐시 공유)
-      const n = Math.min(+p.get('rarity') || 0, 90);
+      const n = Math.min(+p.get('rarity') || 0, 120);
       if (ed === 'kr' && n) await enrichKr(list, n);
       return send(res, 200, list);
     }
