@@ -346,7 +346,8 @@ async function pumpRange() {
 
 // 시세 보드: 검색어(또는 세트)로 한글판/일본판/북미판을 각각 불러와 탭으로 보여줌
 let board = null;
-async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
+async function priceBoard({ title, sub, q, hitsKey, grade, cond, only }) {
+  const onlyRe = only ? new RegExp(only) : null; // 특정 카드만 모아 보기 (예: 이브이 SAR 9종)
   const token = Symbol(); board = { token, ed: board?.ed || 'kr', data: {}, filter: { rarity: grade || '전체', cond: cond || '전체' }, hitsKey, pinGrade: grade, pinCond: cond };
   $('#krBox').innerHTML = `
     <h3 class="sub">${title} <small>${sub || ''}</small></h3>
@@ -374,7 +375,7 @@ async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
       const i = HIT_SETS.findIndex(h => h.q === hitsKey);
       const h = await sdata(`hits/${i}.json`);
       if (board.token !== token) return;
-      board.data[ed] = (h && h[ed]) || [];
+      board.data[ed] = ((h && h[ed]) || []).filter(c => !onlyRe || onlyRe.test(c.name));
       board.pending = !h || h.pending; // 아직 수집 전인 세트
       const tab = $(`#krBox .edtabs [data-ed="${ed}"] i`); if (tab) tab.textContent = board.data[ed].length;
       if (ed === board.ed) drawBoard(hitsKey);
@@ -436,6 +437,7 @@ async function priceBoard({ title, sub, q, hitsKey, grade, cond }) {
       const all = [...best.values()].sort((a, b) => (b.price || 0) - (a.price || 0));
       list = [...all.filter(c => c.price).slice(0, 80), ...all.filter(c => !c.price).sort((x, y) => (remapRarity(y, y.rarity) === 'RGB') - (remapRarity(x, x.rarity) === 'RGB')).slice(0, 40)]; // 시세 있는 상위 80장 + 아직 시세 없는 카드(RGB 등)
     }
+    if (onlyRe) list = list.filter(c => onlyRe.test(c.name));
     board.data[ed] = list;
     const tab = $(`#krBox .edtabs [data-ed="${ed}"] i`); if (tab) tab.textContent = list.length;
     if (ed === board.ed) drawBoard(hitsKey);
@@ -898,7 +900,7 @@ $('#hitChips').addEventListener('click', e => {
 function showHits(i) {
   const s = HIT_SETS[i]; activeHit = i; renderHitChips(i);
   $('#globalBox').hidden = true;
-  priceBoard({ title: `🔥 ${esc(s.label)} 힛카드`, sub: '(시세 높은 순 · 판별로 보기)', q: s.q, hitsKey: s.q });
+  priceBoard({ title: `🔥 ${esc(s.label)}${s.only ? '' : ' 힛카드'}`, sub: '(시세 높은 순 · 판별로 보기)', q: s.q, hitsKey: s.q, grade: s.grade, only: s.only });
 }
 renderHitChips(0);
 

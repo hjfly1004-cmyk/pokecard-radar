@@ -406,8 +406,10 @@ try { SET_CODES = JSON.parse(fs.readFileSync(SETCODE_FILE, 'utf8')); } catch {}
 function learnSetCodes(list) {
   let changed = false;
   for (const c of list) {
-    const m = decodeURIComponent(c.img || '').match(/wmimages\/([^/]+)\/([^/]+)\/\2_\d+\.png/);
-    if (m && c.set && !SET_CODES[c.set]) { SET_CODES[c.set] = { series: m[1], code: m[2] }; changed = true; }
+    // 공식 이미지 파일이 .png였다가 .webp로 바뀐 세트도 있어서 둘 다 인식
+    const m = decodeURIComponent(c.img || '').match(/wmimages\/([^/]+)\/([^/]+)\/\2_\d+\.(png|webp)/);
+    const old = c.set && SET_CODES[c.set];
+    if (m && c.set && (!old || old.ext !== m[3])) { SET_CODES[c.set] = { series: m[1], code: m[2], ext: m[3] }; changed = true; }
   }
   if (changed) fs.writeFile(SETCODE_FILE, JSON.stringify(SET_CODES), () => {});
 }
@@ -423,7 +425,7 @@ async function enrichKr(list, n, all = false) {
       if (h.number && c.rarity && c.rarity !== 'UNKNOWN') c.number = h.number;
       // 공식 한글판 이미지가 없던 카드 → 카드 번호로 공식 이미지 경로 생성 (없으면 앱에서 원본 사진으로 대체)
       const sc = SET_CODES[c.set];
-      if (!c.img && sc && c.number) c.img = proxied(`${KR_IMG}${sc.series}/${sc.code}/${sc.code}_${c.number.split('/')[0]}.png?w=512`);
+      if (!c.img && sc && c.number) c.img = proxied(`${KR_IMG}${sc.series}/${sc.code}/${sc.code}_${c.number.split('/')[0]}.${sc.ext || 'png'}?w=512`);
     } catch (e) { if (e instanceof RateLimited) throw e; }
   }));
   await rgbImages(list);
